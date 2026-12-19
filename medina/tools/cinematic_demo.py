@@ -348,7 +348,7 @@ def render(out, stills=None):
         os.makedirs(stills, exist_ok=True)
     proc = subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
-         "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "21",
+         "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "26", "-maxrate", "6M", "-bufsize", "12M",
          "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
     T = 0.0
     for si, (fn, dur) in enumerate(SCENES):
