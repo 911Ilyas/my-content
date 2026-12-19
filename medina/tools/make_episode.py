@@ -53,6 +53,8 @@ def ease_out(x):
 
 def ease_back(x):
     x = clamp(x)
+    if x <= 0:
+        return 0.0
     return 1 + 2.70158 * (x - 1) ** 3 + 1.70158 * (x - 1) ** 2
 
 
@@ -112,7 +114,7 @@ def vignette_bottom(img):
 
 
 # ---------- субтитры по словам ----------
-def captions(img, t, caps, y=1500):
+def captions(img, t, caps, y=1540):
     d = ImageDraw.Draw(img)
     for s, e, text in caps:
         if not (s <= t < e + 0.15):
@@ -150,10 +152,10 @@ def ov_title(img, t, o):
         return
     a = 1 - prog(t, o["end"] - 0.3, 0.3)
     d = ImageDraw.Draw(img)
-    f = fnt(int(70 * p), 900)
+    f = fnt(int(56 * p), 900)
     tw = f.getlength(o["text"])
-    y = 210
-    d.rounded_rectangle([(W - tw) / 2 - 36, y - 60, (W + tw) / 2 + 36, y + 60], 26, fill=RED + (int(240 * a),))
+    y = 125
+    d.rounded_rectangle([(W - tw) / 2 - 30, y - 48, (W + tw) / 2 + 30, y + 48], 22, fill=RED + (int(240 * a),))
     d.text((W / 2, y), o["text"], font=f, fill=WHITE + (int(255 * a),), anchor="mm")
 
 
@@ -168,11 +170,12 @@ def ov_nametag(img, t, o):
     lp = ease_out(prog(t, o["t"], 0.4))
     d.line([(x, y), (x + (tx - x) * lp, y + (ty - y) * lp)], fill=WHITE + (int(255 * a),), width=6)
     d.ellipse([x - 12, y - 12, x + 12, y + 12], fill=WHITE + (int(255 * a),))
-    f1, f2 = fnt(int(64 * p), 900), fnt(int(34 * p), 600)
+    k = o.get("scale", 1.0)
+    f1, f2 = fnt(int(64 * p * k), 900), fnt(int(34 * p * k), 600)
     w = max(f1.getlength(o["name"]), f2.getlength(o["sub"])) + 60
-    d.rounded_rectangle([tx, ty - 70, tx + w, ty + 62], 24, fill=(255, 255, 255, int(235 * a)))
-    d.text((tx + 30, ty - 30), o["name"], font=f1, fill=INK + (int(255 * a),), anchor="lm")
-    d.text((tx + 30, ty + 28), o["sub"], font=f2, fill=(90, 90, 90, int(255 * a)), anchor="lm")
+    d.rounded_rectangle([tx, ty - 70 * k, tx + w, ty + 62 * k], 24, fill=(255, 255, 255, int(235 * a)))
+    d.text((tx + 30, ty - 30 * k), o["name"], font=f1, fill=INK + (int(255 * a),), anchor="lm")
+    d.text((tx + 30, ty + 28 * k), o["sub"], font=f2, fill=(90, 90, 90, int(255 * a)), anchor="lm")
 
 
 def ov_notify(img, t, o):
@@ -181,19 +184,22 @@ def ov_notify(img, t, o):
         return
     a = 1 - prog(t, o["end"] - 0.3, 0.3)
     d = ImageDraw.Draw(img)
-    x0, x1 = 70, W - 70
-    y = 150 + (1 - p) * -260
-    d.rounded_rectangle([x0, y, x1, y + 200], 40, fill=(245, 245, 247, int(245 * a)))
-    d.rounded_rectangle([x0 + 30, y + 40, x0 + 130, y + 140], 24, fill=GREEN + (int(255 * a),))
-    d.line([(x0 + 55, y + 92), (x0 + 75, y + 112), (x0 + 108, y + 70)], fill=WHITE + (int(255 * a),), width=10)
-    d.text((x0 + 160, y + 62), o["title"], font=fnt(40, 800), fill=INK + (int(255 * a),), anchor="lm")
-    d.text((x0 + 160, y + 124), o["body"], font=fnt(36, 500), fill=(70, 70, 70, int(255 * a)), anchor="lm")
-    d.text((x1 - 30, y + 62), "сейчас", font=fnt(28, 500), fill=(140, 140, 140, int(255 * a)), anchor="rm")
+    cw = o.get("w", 780)
+    x0 = (W - cw) / 2
+    x1 = x0 + cw
+    y = o.get("y", 150) + (1 - p) * 120
+    ft, fb = fnt(36, 800), fnt(32, 500)
+    d.rounded_rectangle([x0, y, x1, y + 170], 36, fill=(245, 245, 247, int(245 * a * p)))
+    d.rounded_rectangle([x0 + 26, y + 35, x0 + 126, y + 135], 24, fill=GREEN + (int(255 * a * p),))
+    d.line([(x0 + 51, y + 87), (x0 + 71, y + 107), (x0 + 104, y + 65)], fill=WHITE + (int(255 * a * p),), width=10)
+    d.text((x0 + 150, y + 58), o["title"], font=ft, fill=INK + (int(255 * a * p),), anchor="lm")
+    d.text((x0 + 150, y + 112), o["body"], font=fb, fill=(70, 70, 70, int(255 * a * p)), anchor="lm")
+    d.text((x1 - 26, y + 58), "сейчас", font=fnt(24, 500), fill=(140, 140, 140, int(255 * a * p)), anchor="rm")
     hp = ease_out(prog(t, o["t"] + 0.6, 0.3))
-    if hp > 0:  # подчёркивание «вся сумма»
-        bx = x0 + 160 + fnt(36, 500).getlength(o["body"].split("вся")[0]) if "вся" in o["body"] else x0 + 160
-        bw = fnt(36, 500).getlength("вся сумма")
-        d.line([(bx, y + 150), (bx + bw * hp, y + 150)], fill=RED + (int(255 * a),), width=7)
+    if hp > 0 and "вся" in o["body"]:  # подчёркивание «вся сумма»
+        bx = x0 + 150 + fb.getlength(o["body"].split("вся")[0])
+        bw = fb.getlength("вся сумма")
+        d.line([(bx, y + 136), (bx + bw * hp, y + 136)], fill=RED + (int(255 * a),), width=6)
 
 
 def ov_stamp(img, t, o):
@@ -201,14 +207,15 @@ def ov_stamp(img, t, o):
     if p <= 0 or t > o["end"]:
         return
     a = 1 - prog(t, o["end"] - 0.3, 0.3)
-    f = fnt(96, 900)
+    f = fnt(int(96 * o.get("scale", 1.0)), 900)
     tw = int(f.getlength(o["text"])) + 90
-    st = Image.new("RGBA", (tw, 190), (0, 0, 0, 0))
+    sh = int(f.size * 2)
+    st = Image.new("RGBA", (tw, sh), (0, 0, 0, 0))
     sd = ImageDraw.Draw(st)
-    sd.rounded_rectangle([8, 8, tw - 8, 182], 20, outline=RED, width=14)
-    sd.text((tw / 2, 96), o["text"], font=f, fill=RED, anchor="mm")
+    sd.rounded_rectangle([8, 8, tw - 8, sh - 8], 20, outline=RED, width=12)
+    sd.text((tw / 2, sh / 2), o["text"], font=f, fill=RED, anchor="mm")
     rng = np.random.default_rng(5)
-    g = Image.fromarray(((rng.random((190, tw)) > 0.18) * 255).astype(np.uint8))
+    g = Image.fromarray(((rng.random((sh, tw)) > 0.18) * 255).astype(np.uint8))
     st.putalpha(Image.fromarray(np.minimum(np.array(st.getchannel("A")), np.array(g))).point(lambda v: int(v * a)))
     s = 1.7 - 0.7 * ease_out(p)
     st = st.rotate(o.get("rot", -10), expand=True, resample=Image.BICUBIC)
@@ -227,36 +234,88 @@ def ov_checklist(img, t, o):
         p = ease_back(prog(t, ti, 0.3))
         if p <= 0:
             continue
-        y = y0 + i * 150
-        x = 70 + (1 - ease_out(prog(t, ti, 0.3))) * -500
-        f = fnt(50, 800)
-        w = f.getlength(txt) + 170
-        d.rounded_rectangle([x, y, x + w, y + 120], 30, fill=(255, 255, 255, int(240 * a)))
-        cs = 34 * p
-        d.ellipse([x + 60 - cs, y + 60 - cs, x + 60 + cs, y + 60 + cs], fill=GREEN + (int(255 * a),))
+        k = o.get("scale", 1.0)
+        y = y0 + i * 130 * k
+        x = o.get("x", 70) + (1 - ease_out(prog(t, ti, 0.3))) * -500
+        f = fnt(int(50 * k), 800)
+        w = f.getlength(txt) + 170 * k
+        hh = 110 * k
+        d.rounded_rectangle([x, y, x + w, y + hh], 28, fill=(255, 255, 255, int(240 * a)))
+        cs, cx, cy = 30 * k * p, x + 55 * k, y + hh / 2
+        d.ellipse([cx - cs, cy - cs, cx + cs, cy + cs], fill=GREEN + (int(255 * a),))
         if p > 0.6:
-            d.line([(x + 44, y + 60), (x + 56, y + 74), (x + 78, y + 46)], fill=WHITE + (int(255 * a),), width=8)
-        d.text((x + 115, y + 60), txt, font=f, fill=INK + (int(255 * a),), anchor="lm")
+            d.line([(cx - 15 * k, cy), (cx - 4 * k, cy + 13 * k), (cx + 17 * k, cy - 13 * k)],
+                   fill=WHITE + (int(255 * a),), width=int(8 * k))
+        d.text((x + 105 * k, cy), txt, font=f, fill=INK + (int(255 * a),), anchor="lm")
+
+
+_TG = {}
+
+
+def tg_button(scale=1.0):
+    """Глянцевая кнопка Telegram: градиент, блик, свечение, самолётик."""
+    key = round(scale, 3)
+    if key in _TG:
+        return _TG[key]
+    bw, bh, r, m = int(860 * scale), int(230 * scale), int(70 * scale), int(60 * scale)
+    img = Image.new("RGBA", (bw + 2 * m, bh + 2 * m), (0, 0, 0, 0))
+    # свечение
+    glow = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(glow).rounded_rectangle([m - 10, m + 6, m + bw + 10, m + bh + 22], r, fill=(30, 150, 230, 170))
+    img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(26 * scale)))
+    # градиент
+    ys = np.linspace(0, 1, bh)[:, None]
+    top, bot = np.array([96, 196, 250]), np.array([24, 138, 212])
+    grad = (top * (1 - ys) + bot * ys)[:, None, :].repeat(bw, axis=1).astype(np.uint8)
+    body = Image.fromarray(grad, "RGB").convert("RGBA")
+    mask = Image.new("L", (bw, bh), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, bw - 1, bh - 1], r, fill=255)
+    body.putalpha(mask)
+    # тёмная кромка снизу
+    edge = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
+    ImageDraw.Draw(edge).rounded_rectangle([0, 0, bw - 1, bh - 1], r, outline=(14, 100, 170, 200), width=int(5 * scale))
+    body.alpha_composite(edge)
+    # глянцевый блик сверху
+    hl = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
+    hy = np.linspace(1, 0, int(bh * 0.48))
+    hla = np.zeros((bh, bw), np.uint8)
+    hla[int(bh * 0.06):int(bh * 0.06) + len(hy)] = (hy[:, None] * 110).astype(np.uint8)
+    hl = Image.new("RGBA", (bw, bh), (255, 255, 255, 0))
+    hmask = Image.new("L", (bw, bh), 0)
+    ImageDraw.Draw(hmask).rounded_rectangle([int(16 * scale), int(10 * scale), bw - int(16 * scale), int(bh * 0.55)],
+                                            int(r * 0.8), fill=255)
+    hl.putalpha(Image.fromarray(np.minimum(hla, np.array(hmask))))
+    body.alpha_composite(hl)
+    img.alpha_composite(body, (m, m))
+    d = ImageDraw.Draw(img)
+    # самолётик Telegram
+    s, px, py = 120 * scale, m + 70 * scale, m + bh / 2 - 60 * scale
+    P = lambda u, v: (px + u * s / 100, py + v * s / 100)  # noqa: E731
+    d.polygon([P(0, 46), P(100, 6), P(80, 92), P(52, 70)], fill=(255, 255, 255))
+    d.polygon([P(36, 60), P(100, 6), P(46, 68), P(42, 94)], fill=(215, 232, 245))
+    d.polygon([P(42, 94), P(46, 68), P(56, 76)], fill=(190, 215, 235))
+    tx = m + 230 * scale
+    d.text((tx, m + bh * 0.33), "Напиши мне в", font=fnt(int(44 * scale), 600), fill=WHITE, anchor="lm")
+    d.text((tx - 4 * scale, m + bh * 0.66), "TELEGRAM", font=fnt(int(96 * scale), 900), fill=WHITE, anchor="lm")
+    _TG[key] = img
+    return img
 
 
 def ov_cta(img, t, o):
-    p = ease_back(prog(t, o["t"], 0.4))
+    p = ease_back(prog(t, o["t"], 0.45))
     if p <= 0:
         return
-    d = ImageDraw.Draw(img)
-    pulse = 1 + 0.035 * math.sin((t - o["t"]) * 7) if p >= 1 else p
-    bw, bh = 820 * pulse, 150 * pulse
-    y = o.get("y", 260)
-    d.rounded_rectangle([W / 2 - bw / 2, y - bh / 2, W / 2 + bw / 2, y + bh / 2], 75, fill=TG)
-    # бумажный самолётик
-    px, py = W / 2 - bw / 2 + 85 * pulse, y
-    s = 34 * pulse
-    d.polygon([(px - s, py), (px + s, py - s * 0.8), (px + s * 0.4, py + s * 0.9)], fill=WHITE)
-    d.text((W / 2 + 40, y), o["text"], font=fnt(int(52 * pulse), 900), fill=WHITE, anchor="mm")
+    pulse = 1 + 0.03 * math.sin((t - o["t"]) * 6) if prog(t, o["t"], 0.45) >= 1 else max(0.05, p)
+    b = tg_button(o.get("scale", 0.9))
+    bw = max(1, int(b.width * pulse))
+    bb = b.resize((bw, max(1, int(b.height * pulse))), Image.BICUBIC)
+    y = o.get("y", 1200)
+    img.alpha_composite(bb, (int(W / 2 - bb.width / 2), int(y - bb.height / 2)))
     q = ease_out(prog(t, o["t"] + 0.5, 0.4))
-    if q > 0:
-        d.text((W / 2, y + 120), o["sub"], font=fnt(38, 700), fill=(255, 255, 255, int(255 * q)), anchor="mm",
-               stroke_width=5, stroke_fill=(0, 0, 0, int(200 * q)))
+    if q > 0 and o.get("sub"):
+        d = ImageDraw.Draw(img)
+        d.text((W / 2, y + b.height / 2 - 20), o["sub"], font=fnt(36, 700), fill=(255, 255, 255, int(255 * q)),
+               anchor="mm", stroke_width=5, stroke_fill=(0, 0, 0, int(200 * q)))
 
 
 OVERLAY_FN = {"title": ov_title, "nametag": ov_nametag, "notify": ov_notify, "stamp": ov_stamp,
@@ -391,7 +450,7 @@ def render(ep_dir, voice=None):
     if voice:
         cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-i", fx, "-i", voice, "-filter_complex",
                "[2:a]highpass=f=80,afftdn=nf=-25,loudnorm=I=-16:TP=-1.5:LRA=11[v];"
-               "[1:a]volume=0.6[f];[v][f]amix=inputs=2:duration=first:normalize=0[a]",
+               "[1:a]volume=0.6[f];[v][f]amix=inputs=2:duration=longest:normalize=0[a]",
                "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest",
                "-movflags", "+faststart", final]
     else:
